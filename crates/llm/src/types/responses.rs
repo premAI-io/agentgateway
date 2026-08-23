@@ -467,7 +467,10 @@ impl RequestType for Request {
 	fn body_is_json(&self) -> bool {
 		true
 	}
-	fn normalize_json(body: &mut serde_json::Value) {
+	fn normalize_json(body: &mut serde_json::Value)
+	where
+		Self: Sized,
+	{
 		normalize_input_items(body);
 	}
 	fn model(&mut self) -> &mut Option<String> {

@@ -110,7 +110,11 @@ pub trait RequestType: Send + Sync {
 	/// Normalize a raw request body before it is deserialized into the typed request.
 	/// Used to tolerate lenient-but-valid client payloads (e.g. replayed assistant
 	/// messages in the Responses API that omit server-assigned fields).
-	fn normalize_json(_body: &mut serde_json::Value) {}
+	fn normalize_json(_body: &mut serde_json::Value)
+	where
+		Self: Sized,
+	{
+	}
 	fn body_is_json(&self) -> bool;
 	fn model(&mut self) -> &mut Option<String>;
 	fn prepend_prompts(&mut self, prompts: Vec<SimpleChatCompletionMessage>);

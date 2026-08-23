@@ -1,0 +1,19 @@
+crates/llm/src/conversion/bedrock.rs
+  s_78e96e6a48e099::t_1c68f74c58cc95 3183,3791
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.23",
+  "base_commit_sha": "92b8d5e47e9ffec7affc18b9875fc348c3651868",
+  "prompts": {},
+  "sessions": {
+    "s_78e96e6a48e099": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2c86c53-c243-4062-85be-27e87829fae0",
+        "model": "claude-fable-5"
+      },
+      "human_author": "charitra-prem <charitra@premai.io>"
+    }
+  }
+}

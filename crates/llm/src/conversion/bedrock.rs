@@ -2850,6 +2850,9 @@ pub mod from_responses {
 		let mut pending_usage: Option<bedrock::TokenUsage> = None;
 		let mut seen_blocks: HashSet<i32> = HashSet::new();
 		let mut completion = log_content.completion.then(String::new);
+		// Text streamed so far; folded into the final message item so clients that read
+		// `response.output_item.done` (rather than deltas) see the assistant text.
+		let mut message_text = String::new();
 		let mut logged_tool_calls =
 			crate::conversion::messages::StreamingToolCalls::new(log_content.tool_calls);
 
@@ -3000,6 +3003,7 @@ pub mod from_responses {
 								if let Some(completion) = completion.as_mut() {
 									completion.push_str(&text);
 								}
+								message_text.push_str(&text);
 								sequence_number += 1;
 								let delta_event =
 									ResponseStreamEvent::ResponseOutputTextDelta(ResponseTextDeltaEvent {
@@ -3108,7 +3112,7 @@ pub mod from_responses {
 								item_id: message_item_id.clone(),
 								output_index: 0,
 								content_index: 0,
-								part: make_output_part(String::new()),
+								part: make_output_part(message_text.clone()),
 							});
 						events.push(("event", part_done_event));
 					}
@@ -3141,12 +3145,21 @@ pub mod from_responses {
 						.unwrap_or(OutputStatus::Completed);
 
 					sequence_number += 1;
+					let message_content = if message_text.is_empty() {
+						Vec::new()
+					} else {
+						vec![responses::OutputMessageContent::OutputText(OutputTextContent {
+							annotations: Vec::new(),
+							logprobs: None,
+							text: std::mem::take(&mut message_text),
+						})]
+					};
 					let message_done_event =
 						ResponseStreamEvent::ResponseOutputItemDone(ResponseOutputItemDoneEvent {
 							sequence_number,
 							output_index: 0,
 							item: OutputItem::Message(OutputMessage {
-								content: Vec::new(),
+								content: message_content,
 								id: message_item_id.clone(),
 								role: AssistantRole::Assistant,
 								phase: None,

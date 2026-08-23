@@ -467,6 +467,9 @@ impl RequestType for Request {
 	fn body_is_json(&self) -> bool {
 		true
 	}
+	fn normalize_json(body: &mut serde_json::Value) {
+		normalize_input_items(body);
+	}
 	fn model(&mut self) -> &mut Option<String> {
 		&mut self.model
 	}
@@ -948,5 +951,35 @@ mod tests {
 		let llm_response = response.to_llm_response(crate::LogContentFields::default());
 
 		assert!(llm_response.output_messages.is_none());
+	}
+}
+
+/// Clients replaying conversation history (Codex CLI, the OpenAI SDKs' agent loops) send
+/// prior assistant messages as `{"type":"message","role":"assistant","content":[{"type":"output_text","text":..}]}`
+/// without the server-assigned `id`/`status` or the `annotations` array. The typed
+/// `OutputMessage` requires those, so fill them in before deserialization.
+fn normalize_input_items(body: &mut serde_json::Value) {
+	let Some(items) = body.get_mut("input").and_then(|v| v.as_array_mut()) else {
+		return;
+	};
+	for (idx, item) in items.iter_mut().enumerate() {
+		let Some(obj) = item.as_object_mut() else { continue };
+		let is_assistant_msg = obj.get("type").and_then(|t| t.as_str()).unwrap_or("message") == "message"
+			&& obj.get("role").and_then(|r| r.as_str()) == Some("assistant");
+		if !is_assistant_msg {
+			continue;
+		}
+		obj.entry("type").or_insert_with(|| serde_json::Value::String("message".into()));
+		obj.entry("id").or_insert_with(|| serde_json::Value::String(format!("msg_replay_{idx}")));
+		obj.entry("status").or_insert_with(|| serde_json::Value::String("completed".into()));
+		if let Some(parts) = obj.get_mut("content").and_then(|c| c.as_array_mut()) {
+			for part in parts.iter_mut() {
+				if let Some(p) = part.as_object_mut()
+					&& p.get("type").and_then(|t| t.as_str()) == Some("output_text")
+				{
+					p.entry("annotations").or_insert_with(|| serde_json::Value::Array(vec![]));
+				}
+			}
+		}
 	}
 }

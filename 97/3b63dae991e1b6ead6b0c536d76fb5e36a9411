@@ -1,0 +1,24 @@
+crates/llm/src/types/mod.rs
+  s_78e96e6a48e099::t_1b4d8198e160ae 110-113
+crates/agentgateway/src/llm/mod.rs
+  s_78e96e6a48e099::t_1b4d8198e160ae 2800-2803,2820
+crates/llm/src/types/responses.rs
+  s_78e96e6a48e099::t_1b4d8198e160ae 470-472,956-984
+  s_78e96e6a48e099::t_d483c4579977a9 985
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.23",
+  "base_commit_sha": "973b63dae991e1b6ead6b0c536d76fb5e36a9411",
+  "prompts": {},
+  "sessions": {
+    "s_78e96e6a48e099": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2c86c53-c243-4062-85be-27e87829fae0",
+        "model": "claude-fable-5"
+      },
+      "human_author": "charitra-prem <charitra@premai.io>"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+crates/llm/src/conversion/bedrock.rs
+  s_78e96e6a48e099::t_1168b4ffff81bb 2853-2855,3006,3115,3148-3150,3152-3156,3162
+  s_78e96e6a48e099::t_74c4429f6eae4f 3151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.23",
+  "base_commit_sha": "86b49bb94ebb96537919845d9175f975f03428b4",
+  "prompts": {},
+  "sessions": {
+    "s_78e96e6a48e099": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2c86c53-c243-4062-85be-27e87829fae0",
+        "model": "claude-fable-5"
+      },
+      "human_author": "charitra-prem <charitra@premai.io>"
+    }
+  }
+}

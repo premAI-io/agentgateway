@@ -1,0 +1,22 @@
+crates/llm/src/conversion/bedrock.rs
+  s_78e96e6a48e099::t_eb4c575d442839 134-151,2260-2271,2283-2286,2301,2304,2310-2332,2335,2586-2589
+  s_78e96e6a48e099::t_06cdab3974ea95 3014,3022-3023,3149,3157-3158,3787-3788,3793-3794
+crates/llm/src/types/responses.rs
+  s_78e96e6a48e099::t_06cdab3974ea95 793
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "b609638251a46be8bc14943b9ceb89d1f08ef585",
+  "prompts": {},
+  "sessions": {
+    "s_78e96e6a48e099": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2c86c53-c243-4062-85be-27e87829fae0",
+        "model": "claude-fable-5"
+      },
+      "human_author": "charitra-prem <charitra@premai.io>"
+    }
+  }
+}

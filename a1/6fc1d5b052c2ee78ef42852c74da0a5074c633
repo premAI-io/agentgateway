@@ -1,0 +1,31 @@
+crates/llm/src/tests/response/bedrock/basic.bedrock-responses-streaming.snap
+  s_78e96e6a48e099::t_89d29155124e4e 21,24
+crates/llm/src/tests/response/bedrock/basic.bedrock-responses.snap
+  s_78e96e6a48e099::t_6157ca39c0e7b0 43-44,59
+crates/llm/src/tests/response/bedrock/max_tokens.bedrock-responses.snap
+  s_78e96e6a48e099::t_a03f75c003ca68 41-42,60
+crates/llm/src/tests/response/bedrock/reasoning.bedrock-responses-streaming.snap
+  s_78e96e6a48e099::t_10543521e44570 18,21
+crates/llm/src/tests/response/bedrock/reasoning.bedrock-responses.snap
+  s_78e96e6a48e099::t_f8a067a74d3f1e 53-54,69
+crates/llm/src/tests/response/bedrock/reasoning_unsigned.bedrock-responses.snap
+  s_78e96e6a48e099::t_56d34feda6c19d 52-53,68
+crates/llm/src/tests/response/bedrock/tool.bedrock-responses-streaming.snap
+  s_78e96e6a48e099::t_2e92efab627014 42,45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "a16fc1d5b052c2ee78ef42852c74da0a5074c633",
+  "prompts": {},
+  "sessions": {
+    "s_78e96e6a48e099": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2c86c53-c243-4062-85be-27e87829fae0",
+        "model": "claude-fable-5"
+      },
+      "human_author": "charitra-prem <charitra@premai.io>"
+    }
+  }
+}

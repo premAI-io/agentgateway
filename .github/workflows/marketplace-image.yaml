@@ -26,6 +26,7 @@ jobs:
           push: true
           build-args: |
             GIT_REVISION=${{ github.sha }}
+            VERSION=1.4.1-prem.${{ github.run_number }}
           tags: |
             ghcr.io/premai-io/agentgateway:main-${{ github.run_number }}
             ghcr.io/premai-io/agentgateway:sha-${{ github.sha }}

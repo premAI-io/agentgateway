@@ -790,6 +790,7 @@ pub mod typed {
 		AssistantRole, CreateResponse, CustomToolCallOutput, CustomToolCallOutputOutput,
 		EasyInputContent, EasyInputMessage, ErrorObject, FunctionCallOutput, FunctionToolCall,
 		IncompleteDetails, InputContent, InputItem, InputMessage, InputParam, InputRole,
+		NamespaceToolParamTool,
 		InputTextContent, InputTokenDetails, Item, MessageItem, OutputContent, OutputItem,
 		OutputMessage, OutputMessageContent, OutputStatus, OutputTextContent, OutputTokenDetails,
 		Reasoning, ReasoningEffort, Response, ResponseCompletedEvent, ResponseContentPartAddedEvent,

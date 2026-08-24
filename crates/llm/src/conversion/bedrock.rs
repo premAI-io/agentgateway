@@ -131,6 +131,24 @@ fn restore_tool_name(map: Option<&BedrockToolNameMap>, name: &str) -> String {
 		.unwrap_or_else(|| name.to_string())
 }
 
+/// Separator used to flatten Responses API namespace tools ("mcp__gateway" + "ask") into a
+/// single client-facing name before Bedrock sanitization. Restored names are split back so
+/// FunctionToolCall items carry the namespace field the client expects.
+const NAMESPACE_TOOL_SEP: &str = "::";
+
+fn namespaced_tool_name(namespace: &str, name: &str) -> String {
+	format!("{namespace}{NAMESPACE_TOOL_SEP}{name}")
+}
+
+fn split_namespaced_tool_name(name: String) -> (Option<String>, String) {
+	match name.split_once(NAMESPACE_TOOL_SEP) {
+		Some((ns, tool)) if !ns.is_empty() && !tool.is_empty() => {
+			(Some(ns.to_string()), tool.to_string())
+		},
+		_ => (None, name),
+	}
+}
+
 fn responses_output_status(stop_reason: &bedrock::StopReason) -> responses::typed::OutputStatus {
 	match stop_reason {
 		bedrock::StopReason::MaxTokens
@@ -2239,8 +2257,18 @@ pub mod from_responses {
 
 		let mut tool_name_map = super::BedrockToolNameMap::default();
 		for tool in req.tools.iter().flatten() {
-			if let responses::Tool::Function(func) = tool {
-				tool_name_map.register(&func.name);
+			match tool {
+				responses::Tool::Function(func) => {
+					tool_name_map.register(&func.name);
+				},
+				responses::Tool::Namespace(ns) => {
+					for t in &ns.tools {
+						if let responses::NamespaceToolParamTool::Function(f) = t {
+							tool_name_map.register(&super::namespaced_tool_name(&ns.name, &f.name));
+						}
+					}
+				},
+				_ => {},
 			}
 		}
 		if let Some(responses::ToolChoiceParam::Function(responses::ToolChoiceFunction { name })) =
@@ -2252,7 +2280,10 @@ pub mod from_responses {
 			for item in items {
 				match item {
 					responses::InputItem::Item(responses::Item::FunctionCall(call)) => {
-						tool_name_map.register(&call.name);
+						match &call.namespace {
+							Some(ns) => tool_name_map.register(&super::namespaced_tool_name(ns, &call.name)),
+							None => tool_name_map.register(&call.name),
+						};
 					},
 					responses::InputItem::Item(responses::Item::CustomToolCall(call)) => {
 						tool_name_map.register(&call.name);
@@ -2267,19 +2298,41 @@ pub mod from_responses {
 		let (tools, tool_choice) = if let Some(response_tools) = &req.tools {
 			let bedrock_tools: Vec<bedrock::Tool> = response_tools
 				.iter()
-				.filter_map(|tool_def| {
+				.flat_map(|tool_def| {
 					use responses::Tool;
 					match tool_def {
-						Tool::Function(func) => Some(bedrock::Tool::ToolSpec(bedrock::ToolSpecification {
+						Tool::Function(func) => vec![bedrock::Tool::ToolSpec(bedrock::ToolSpecification {
 							name: tool_name_map.register(&func.name),
 							description: func.description.clone(),
 							input_schema: Some(bedrock::ToolInputSchema::Json(
 								func.parameters.clone().unwrap_or_default(),
 							)),
-						})),
+						})],
+						// Namespace tools (e.g. Codex MCP servers) have no Bedrock equivalent: flatten
+						// each contained function into its own tool under "<ns>::<name>"; the reverse
+						// conversion splits the restored name back into (namespace, name).
+						Tool::Namespace(ns) => ns
+							.tools
+							.iter()
+							.filter_map(|t| match t {
+								responses::NamespaceToolParamTool::Function(f) => {
+									Some(bedrock::Tool::ToolSpec(bedrock::ToolSpecification {
+										name: tool_name_map.register(&super::namespaced_tool_name(&ns.name, &f.name)),
+										description: f.description.clone().or_else(|| Some(ns.description.clone())),
+										input_schema: Some(bedrock::ToolInputSchema::Json(
+											f.parameters.clone().unwrap_or_default(),
+										)),
+									}))
+								},
+								responses::NamespaceToolParamTool::Custom(c) => {
+									tracing::warn!("Unsupported custom tool '{}' in namespace '{}'", c.name, ns.name);
+									None
+								},
+							})
+							.collect(),
 						_ => {
 							tracing::warn!("Unsupported tool type in Responses API: {:?}", tool_def);
-							None
+							vec![]
 						},
 					}
 				})
@@ -2530,7 +2583,10 @@ pub mod from_responses {
 							role: bedrock::Role::Assistant,
 							content: vec![bedrock::ContentBlock::ToolUse(bedrock::ToolUseBlock {
 								tool_use_id: call.call_id,
-								name: tool_name_map.register(&call.name),
+								name: match &call.namespace {
+									Some(ns) => tool_name_map.register(&super::namespaced_tool_name(ns, &call.name)),
+									None => tool_name_map.register(&call.name),
+								},
 								input,
 							})],
 						},
@@ -2955,6 +3011,7 @@ pub mod from_responses {
 							);
 
 							sequence_number += 1;
+							let (call_namespace, call_name) = super::split_namespaced_tool_name(restored_name);
 							let item_added_event =
 								ResponseStreamEvent::ResponseOutputItemAdded(ResponseOutputItemAddedEvent {
 									sequence_number,
@@ -2962,8 +3019,8 @@ pub mod from_responses {
 									item: OutputItem::FunctionCall(FunctionToolCall {
 										arguments: String::new(),
 										call_id: tool_call_item_id.clone(),
-										namespace: None,
-										name: restored_name,
+										namespace: call_namespace,
+										name: call_name,
 										caller: None,
 										id: Some(tool_call_item_id),
 										status: Some(OutputStatus::InProgress),
@@ -3089,6 +3146,7 @@ pub mod from_responses {
 						events.push(("event", args_done_event));
 
 						sequence_number += 1;
+						let (call_namespace, call_name) = super::split_namespaced_tool_name(name);
 						let item_done_event =
 							ResponseStreamEvent::ResponseOutputItemDone(ResponseOutputItemDoneEvent {
 								sequence_number,
@@ -3096,8 +3154,8 @@ pub mod from_responses {
 								item: OutputItem::FunctionCall(FunctionToolCall {
 									arguments: buffer,
 									call_id: item_id.clone(),
-									namespace: None,
-									name,
+									namespace: call_namespace,
+									name: call_name,
 									caller: None,
 									id: Some(item_id),
 									status: Some(OutputStatus::Completed),
@@ -3726,12 +3784,14 @@ impl ConverseResponseAdapter {
 				},
 				bedrock::ContentBlock::ToolUse(tool_use) => {
 					let arguments_str = serde_json::to_string(&tool_use.input).unwrap_or_default();
+					let (call_namespace, call_name) =
+						split_namespaced_tool_name(restore_tool_name(tool_name_map, &tool_use.name));
 					tool_calls.push(responsest::OutputItem::FunctionCall(
 						responsest::FunctionToolCall {
 							arguments: arguments_str,
 							call_id: tool_use.tool_use_id.clone(),
-							namespace: None,
-							name: restore_tool_name(tool_name_map, &tool_use.name),
+							namespace: call_namespace,
+							name: call_name,
 							caller: None,
 							id: Some(tool_use.tool_use_id.clone()),
 							status: Some(output_status),

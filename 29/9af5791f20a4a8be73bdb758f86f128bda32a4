@@ -1,0 +1,25 @@
+.github/workflows/marketplace-image.yaml
+  s_78e96e6a48e099::t_e4c2548f02b379 6
+CONTRIBUTION.md
+  s_78e96e6a48e099::t_50f0636dbbd922 1,3,5-10
+README.md
+  s_78e96e6a48e099::t_4df0586c7c0a25 1-45
+SECURITY.md
+  s_78e96e6a48e099::t_b963394f70b1c5 1,3-4,6-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "299af5791f20a4a8be73bdb758f86f128bda32a4",
+  "prompts": {},
+  "sessions": {
+    "s_78e96e6a48e099": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2c86c53-c243-4062-85be-27e87829fae0",
+        "model": "claude-fable-5"
+      },
+      "human_author": "charitra-prem <charitra@premai.io>"
+    }
+  }
+}

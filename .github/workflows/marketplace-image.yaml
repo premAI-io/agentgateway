@@ -3,7 +3,7 @@
 name: marketplace-image
 on:
   push:
-    branches: [fix/responses-cache-write-tokens-null]
+    branches: [main]
     paths-ignore: ["**.md"]
   workflow_dispatch: {}
 permissions:

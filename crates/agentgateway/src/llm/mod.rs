@@ -2797,7 +2797,10 @@ impl AIProvider {
 			&& types::detect::extract_model_from_path(parts.uri.path()).is_none()
 			&& !policies.is_some_and(Policy::has_request_body_mutations)
 		{
-			let mut req: T = serde_json::from_slice(bytes.as_ref()).map_err(AIError::RequestParsing)?;
+			let mut raw: serde_json::Value =
+				serde_json::from_slice(bytes.as_ref()).map_err(AIError::RequestParsing)?;
+			T::normalize_json(&mut raw);
+			let mut req: T = serde_json::from_value(raw).map_err(AIError::RequestParsing)?;
 			let model = req.model();
 			if model.as_deref().is_none() {
 				return Err(AIError::MissingField("model not specified".into()));
@@ -2814,6 +2817,7 @@ impl AIProvider {
 			request
 		};
 		self.finalize_request_model(&mut request)?;
+		T::normalize_json(&mut request);
 		let req: T = serde_json::from_value(request).map_err(AIError::RequestParsing)?;
 
 		Ok((parts, req))

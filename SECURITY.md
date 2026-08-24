@@ -1,9 +1,8 @@
-# Security Policy
+# Security
 
-## Reporting a Vulnerability
+Report vulnerabilities privately to security@premai.io. Do not open public issues
+for security reports.
 
-To report a vulnerability, [file a private vulnerability report](https://github.com/agentgateway/agentgateway/security/advisories/new).
-This report will be privately reviewed by the Agentgateway security team.
-
-**Please do not report security vulnerabilities through public GitHub issues.**
-If you aren't sure if an issue is a security vulnerability, it's best to err on the side of caution and report it privately.
+This gateway is the enforcement point for agent identity and per-tool authorization
+in Prem's agent marketplace — treat authorization bypasses, identity confusion, and
+credential-injection issues as critical.

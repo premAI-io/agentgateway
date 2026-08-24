@@ -1,132 +1,45 @@
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/img/banner-light.svg" alt="agentgateway" width="400">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/img/banner-dark.svg" alt="agentgateway" width="400">
-    <img alt="agentgateway" src="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/img/banner-light.svg">
-  </picture>
-  <div>
-    <a href="https://opensource.org/licenses/Apache-2.0">
-      <img src="https://img.shields.io/badge/License-Apache2.0-brightgreen.svg?style=flat" alt="License: Apache 2.0">
-    </a>
-    <a href="https://github.com/agentgateway/agentgateway">
-      <img src="https://img.shields.io/github/stars/agentgateway/agentgateway.svg?style=flat&logo=github&label=Stars" alt="Stars">
-    </a>
-    <a href="https://discord.gg/BdJpzaPjHv">
-      <img src="https://img.shields.io/discord/1346225185166065826?style=flat&label=Join%20Discord&color=6D28D9" alt="Discord">
-    </a>
-    <a href="https://github.com/agentgateway/agentgateway/releases">
-      <img src="https://img.shields.io/github/v/release/agentgateway/agentgateway?style=flat&label=Latest%20Release&color=6D28D9" alt="Latest Release">
-    </a>
-    <a href="https://deepwiki.com/agentgateway/agentgateway"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
-    <a href='https://codespaces.new/agentgateway/agentgateway'>
-      <img src='https://github.com/codespaces/badge.svg' alt='Open in Github Codespaces' style='max-width: 100%;' height="20">
-    </a>
-  </div>
-  <div>
-    The <strong>first complete</strong> connectivity solution for Agentic AI.
-  </div>
-</div>
+# Prem Agent Gateway
 
----
+The gateway data plane for [Prem's agent marketplace](https://github.com/premAI-io/agent-marketplace):
+a Rust proxy that fronts every marketplace agent with its own cryptographic identity,
+routes LLM / MCP / A2A / AWS traffic, and enforces per-agent authorization at the protocol level.
 
-**Agentgateway** is an open source proxy built on AI-native protocols ([MCP](https://modelcontextprotocol.io/introduction) & [A2A](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/)) that provides drop-in security, observability, and governance for agent-to-LLM, agent-to-tool, and agent-to-agent communication across any framework and environment.
+This repository is maintained by Prem as a standalone project. It began as a derivative of
+[agentgateway](https://github.com/agentgateway/agentgateway) (Apache-2.0) and retains that
+history and license; see [LICENSE](LICENSE).
 
-<br> 
-<div align="center">
-  <img alt="agentgateway UI" src="img/architecture.svg" width="800">
-</div>
-<br>
+## What it does for the marketplace
 
-## Intro to Agentgateway Video
+- **Agent identity** — each agent gets a gateway-minted JWT identity (`jwt.agent_id`);
+  every backend policy pins to it, so an agent can only reach what its manifest granted.
+- **Tool-level authorization** — CEL policies gate individual MCP tools
+  (`mcp.tool.name`), verified to hold at the protocol level, not just in the UI.
+- **Identity extension** — backendAuth turns the agent's identity into downstream
+  credentials: AWS AssumeRole via OIDC federation, OAuth token exchange (RFC 8693),
+  cross-app access, API-key injection.
+- **LLM conversion** — translates the OpenAI Responses API (used by Codex-based
+  harnesses) to Bedrock Converse, including namespace/MCP tool flattening.
 
-<br>
-<div align="center">
-  <a href="https://youtu.be/SomP92JWPmE">
-    <img alt="Agentgateway Intro Video" src="https://img.youtube.com/vi/SomP92JWPmE/hqdefault.jpg">
-  </a>
-</div>
-<br>
+## Prem patches on top of upstream
 
-## Key Features
+| Commit | What |
+| --- | --- |
+| `973b63da` | Responses API: accept replayed assistant messages in input |
+| `fa09a505` | Keep `RequestType` dyn-compatible (`normalize_json` where `Self: Sized`) |
+| `b6096382` | Bedrock: support Responses API namespace tools (Codex ≥0.149 MCP servers) |
+| — | CI: publish the data-plane image to GHCR on every push to `main` |
 
-- **LLM Gateway**<br>
-  Route traffic to major LLM providers (OpenAI, Anthropic, Gemini, Bedrock, and more) through a unified OpenAI-compatible API with budget and spend controls, prompt enrichment, load balancing, and failover.
+## How it ships
 
-- **MCP Gateway**<br>
-  Connect LLMs to tools and external data sources via MCP with tool federation, stdio/HTTP/SSE/Streamable HTTP transports, OpenAPI integration, and OAuth authentication.
+- **Image**: pushes to `main` build `ghcr.io/premai-io/agentgateway:{main-<run>, sha-<sha>}`
+  via [`marketplace-image.yaml`](.github/workflows/marketplace-image.yaml).
+- **Chart**: the Helm chart under `controller/install/helm/` is consumed directly by
+  Flux in the marketplace cluster (`GitRepository` → two `HelmRelease`s:
+  `agentgateway-crds` and `agentgateway`).
+- **Deploys**: bump `proxy.image.tag` in the marketplace repo's
+  `deploy/manifests/00-platform/agentgateway-helm.yaml` via a reviewed PR.
 
-- **A2A Gateway**<br>
-  Enable secure agent-to-agent communication using A2A, with capability discovery, modality negotiation, and task collaboration.
+## Development
 
-- **Inference Routing**<br>
-  Intelligent routing to self-hosted models using Kubernetes Inference Gateway extensions, with decisions based on GPU utilization, KV cache, LoRA adapters, and queue depth.
-
-- **Guardrails**<br>
-  Multi-layered content filtering with regex, OpenAI moderation, AWS Bedrock Guardrails, Google Model Armor, and custom webhooks.
-
-- **Security & Observability**<br>
-  Auth (JWT, API keys, OAuth), fine-grained RBAC with CEL policy engine, rate limiting, TLS, and OpenTelemetry metrics/logs/tracing.
-<br>
-
-## Getting Started
-
-- [Standalone Quickstart](https://agentgateway.dev/docs/standalone/latest/quickstart) — Get started with agentgateway in minutes.
-- [Kubernetes Quickstart](https://agentgateway.dev/docs/kubernetes/latest/quickstart) — Deploy on Kubernetes using the built-in controller and Gateway API.
-
-## Documentation
-
-Depending on your deployment environment, check out the following docs:
-
-- [agentgateway.dev/docs](https://agentgateway.dev/docs/standalone/latest): For deployments without the full Kubernetes controller, driven by flat yaml config.
-- [agentgateway.dev/docs/kubernetes/latest](https://agentgateway.dev/docs/kubernetes/latest): For Kubernetes-based deployments using the built-in Kubernetes controller and Gateway API support.
-
-Agentgateway has a built-in UI for you to explore agentgateway connecting agent-to-agent or agent-to-tool:
-
-<div align="center">
-  <img alt="agentgateway UI" src="img/UI-homepage.png">
-</div>
-
-## Sponsors
-
-<table>
-  <tr>
-    <td align="center" width="33.3%">
-      <a href="https://blacksmith.sh/">
-        <picture>
-          <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/agentgateway/agentgateway/main/img/blacksmith-light.svg">
-          <img src="https://raw.githubusercontent.com/agentgateway/agentgateway/main/img/blacksmith.svg" alt="Blacksmith" height="48">
-        </picture>
-      </a>
-    </td>
-  </tr>
-</table>
-
-Thank you to our sponsors for helping to fund the development of agentgateway!
-
-## Contributing
-
-For instructions on how to contribute to the agentgateway project, see the [CONTRIBUTION.md](CONTRIBUTION.md) file.
-
-## Community Meetings
-To join a community meeting, add the [agentgateway calendar](https://calendar.google.com/calendar/u/0?cid=Y18zZTAzNGE0OTFiMGUyYzU2OWI1Y2ZlOWNmOWM4NjYyZTljNTNjYzVlOTdmMjdkY2I5ZTZmNmM5ZDZhYzRkM2ZmQGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20) to your Google account. Then, you can find event details on the calendar.
-
-Recordings of the community meetings will be published on our [google drive](https://drive.google.com/drive/folders/138716fESpxLkbd_KkGrUHa6TD7OA2tHs?usp=sharing).
-
-## Roadmap
-
-`agentgateway` is currently in active development. If you'd like a feature that's missing, open an issue in our [GitHub repo](https://github.com/agentgateway/agentgateway/issues).
-
-## Contributors
-
-Thanks to all contributors who are helping to make agentgateway better.
-
-<a href="https://github.com/agentgateway/agentgateway/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=agentgateway/agentgateway" />
-</a>
-
----
-
-<div align="center">
-    <img src="img/lf-stacked-color.png" width="300" alt="Linux Foundation logo"/>
-    <p>Agentgateway is a <a href="https://www.linuxfoundation.org/">Linux Foundation</a> project.</p>
-</div>
+See [DEVELOPMENT.md](DEVELOPMENT.md) for building and testing the proxy locally.
+The branch `upstream-main` tracks the upstream project for cherry-picking fixes.
